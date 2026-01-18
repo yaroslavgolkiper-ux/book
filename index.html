@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Газетный цех - Конструктор газет</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Georgia', serif;
+        }
+        
+        body {
+            background-color: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #8B0000;
+        }
+        
+        .logo {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #8B0000;
+            margin-bottom: 10px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+        }
+        
+        .tagline {
+            font-style: italic;
+            color: #666;
+        }
+        
+        .constructor {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+        
+        @media (max-width: 768px) {
+            .constructor {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .input-section {
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        .preview-section {
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        h2 {
+            color: #8B0000;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #444;
+        }
+        
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+            transition: border 0.3s;
+        }
+        
+        input:focus, textarea:focus {
+            border-color: #8B0000;
+            outline: none;
+        }
+        
+        textarea {
+            min-height: 150px;
+            resize: vertical;
+        }
+        
+        .file-input {
+            padding: 10px 0;
+        }
+        
+        .btn {
+            display: inline-block;
+            background: #8B0000;
+            color: white;
+            padding: 12px 25px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: background 0.3s;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .btn:hover {
+            background: #A52A2A;
+        }
+        
+        .btn-download {
+            background: #2E8B57;
+        }
+        
+        .btn-download:hover {
+            background: #3CB371;
+        }
+        
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 12px;
+            background: #666;
+        }
+        
+        .btn-small:hover {
+            background: #888;
+        }
+        
+        .btn:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+        }
+        
+        .actions {
+            margin-top: 20px;
+            text-align: center;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 10px;
+            color: #8B0000;
+            font-weight: bold;
+        }
+        
+        /* Стили для превью изображений */
+        .images-preview {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .image-preview-item {
+            position: relative;
+            border: 2px solid #ddd;
+            border-radius: 4px;
+            overflow: hidden;
+            height: 100px;
+        }
+        
+        .image-preview-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .image-preview-remove {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            background: rgba(255,0,0,0.7);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .image-preview-remove:hover {
+            background: rgba(255,0,0,0.9);
+        }
+        
+        /* Газетный стиль */
+        .newspaper {
+            background: #f9f3e9;
+            padding: 30px;
+            border: 2px solid #8B0000;
+            box-shadow: 0 0 15px rgba(0,0,0,0.2);
+            font-family: 'Times New Roman', serif;
+            min-height: 600px;
+            width: 794px;
+            margin: 0 auto;
+        }
+        
+        .newspaper-header {
+            text-align: center;
+            border-bottom: 3px double #8B0000;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .newspaper-title {
+            font-size: 2.8rem;
+            font-weight: bold;
+            color: #000;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 5px;
+        }
+        
+        .newspaper-date {
+            font-size: 1.2rem;
+            color: #555;
+            font-style: italic;
+        }
+        
+        .newspaper-number {
+            font-size: 1rem;
+            color: #777;
+            margin-top: 5px;
+        }
+        
+        .news-title {
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #000;
+            border-bottom: 1px solid #8B0000;
+            padding-bottom: 5px;
+        }
+        
+        .news-content {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .news-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .news-text {
+            font-size: 1.1rem;
+            line-height: 1.7;
+            text-align: justify;
+        }
+        
+        .news-images {
+            display: grid;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .news-image {
+            text-align: center;
+        }
+        
+        .news-image img {
+            max-width: 100%;
+            max-height: 200px;
+            height: auto;
+            border: 1px solid #ccc;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            object-fit: contain;
+        }
+        
+        .image-caption {
+            font-style: italic;
+            margin-top: 5px;
+            color: #666;
+            font-size: 0.9rem;
+        }
+        
+        .watermark {
+            text-align: center;
+            margin-top: 30px;
+            color: #999;
+            font-size: 0.9rem;
+            border-top: 1px solid #ddd;
+            padding-top: 10px;
+        }
+        
+        .empty-state {
+            color: #999;
+            font-style: italic;
+            text-align: center;
+            padding: 40px 0;
+        }
+
+        /* Стиль для PDF версии */
+        .pdf-version {
+            width: 794px;
+            padding: 40px;
+            background: #f9f3e9;
+            font-family: 'Times New Roman', serif;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">ГАЗЕТНЫЙ ЦЕХ</div>
+            <div class="tagline">Создайте свою собственную газету за несколько минут</div>
+        </header>
+        
+        <div class="constructor">
+            <div class="input-section">
+                <h2>Создание газеты</h2>
+                
+                <div class="form-group">
+                    <label for="newspaper-title">Название газеты</label>
+                    <input type="text" id="newspaper-title" placeholder="Введите название газеты">
+                </div>
+                
+                <div class="form-group">
+                    <label for="newspaper-date">Дата выпуска</label>
+                    <input type="text" id="newspaper-date" placeholder="Введите дату выпуска">
+                </div>
+                
+                <div class="form-group">
+                    <label for="newspaper-number">Номер выпуска</label>
+                    <input type="text" id="newspaper-number" placeholder="Введите номер выпуска">
+                </div>
+                
+                <div class="form-group">
+                    <label for="news-title">Заголовок новости</label>
+                    <input type="text" id="news-title" placeholder="Введите заголовок новости">
+                </div>
+                
+                <div class="form-group">
+                    <label for="news-text">Текст новости</label>
+                    <textarea id="news-text" placeholder="Введите текст новости"></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label for="news-images">Изображения (можно выбрать несколько)</label>
+                    <input type="file" id="news-images" class="file-input" accept="image/*" multiple>
+                    <div class="images-preview" id="images-preview"></div>
+                </div>
+                
+                <div class="form-group">
+                    <button class="btn btn-small" id="clear-images">Удалить все изображения</button>
+                </div>
+                
+                <div class="loading" id="loading-message">Идет создание PDF... Пожалуйста, подождите.</div>
+                
+                <div class="actions">
+                    <button class="btn" id="publish-btn">Опубликовать</button>
+                    <button class="btn btn-download" id="download-btn">Скачать газету</button>
+                </div>
+            </div>
+            
+            <div class="preview-section">
+                <h2>Предпросмотр газеты</h2>
+                <div class="newspaper" id="newspaper-preview">
+                    <div class="empty-state">Заполните форму слева, чтобы увидеть предпросмотр вашей газеты</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const newspaperTitleInput = document.getElementById('newspaper-title');
+            const newspaperDateInput = document.getElementById('newspaper-date');
+            const newspaperNumberInput = document.getElementById('newspaper-number');
+            const newsTitleInput = document.getElementById('news-title');
+            const newsTextInput = document.getElementById('news-text');
+            const newsImagesInput = document.getElementById('news-images');
+            const imagesPreview = document.getElementById('images-preview');
+            const clearImagesBtn = document.getElementById('clear-images');
+            const publishBtn = document.getElementById('publish-btn');
+            const downloadBtn = document.getElementById('download-btn');
+            const newspaperPreview = document.getElementById('newspaper-preview');
+            const loadingMessage = document.getElementById('loading-message');
+            
+            let currentImages = [];
+            let isPublished = false;
+            
+            // Обработчик загрузки изображений
+            newsImagesInput.addEventListener('change', function(e) {
+                const files = Array.from(e.target.files);
+                
+                files.forEach(file => {
+                    if (file.type.startsWith('image/')) {
+                        const reader = new FileReader();
+                        reader.onload = function(event) {
+                            const imageData = {
+                                id: Date.now() + Math.random(),
+                                data: event.target.result,
+                                name: file.name
+                            };
+                            currentImages.push(imageData);
+                            updateImagesPreview();
+                            updatePreview();
+                        };
+                        reader.readAsDataURL(file);
+                    }
+                });
+                
+                // Очищаем input чтобы можно было загружать те же файлы снова
+                newsImagesInput.value = '';
+            });
+            
+            // Обновление превью изображений
+            function updateImagesPreview() {
+                imagesPreview.innerHTML = '';
+                
+                currentImages.forEach((image, index) => {
+                    const previewItem = document.createElement('div');
+                    previewItem.className = 'image-preview-item';
+                    previewItem.innerHTML = `
+                        <img src="${image.data}" alt="${image.name}">
+                        <button class="image-preview-remove" data-index="${index}">×</button>
+                    `;
+                    imagesPreview.appendChild(previewItem);
+                });
+                
+                // Добавляем обработчики для кнопок удаления
+                document.querySelectorAll('.image-preview-remove').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        const index = parseInt(this.getAttribute('data-index'));
+                        currentImages.splice(index, 1);
+                        updateImagesPreview();
+                        updatePreview();
+                    });
+                });
+            }
+            
+            // Обработчик кнопки удаления всех изображений
+            clearImagesBtn.addEventListener('click', function() {
+                currentImages = [];
+                updateImagesPreview();
+                updatePreview();
+            });
+            
+            // Обновление предпросмотра газеты
+            function updatePreview() {
+                const title = newspaperTitleInput.value || 'Название газеты';
+                const date = newspaperDateInput.value || 'Дата выпуска';
+                const number = newspaperNumberInput.value || 'Номер выпуска';
+                const newsTitle = newsTitleInput.value || 'Заголовок новости';
+                const newsText = newsTextInput.value || 'Текст новости';
+                
+                if (!title && !date && !number && !newsTitle && !newsText && currentImages.length === 0) {
+                    newspaperPreview.innerHTML = '<div class="empty-state">Заполните форму слева, чтобы увидеть предпросмотр вашей газеты</div>';
+                    return;
+                }
+                
+                let imagesHtml = '';
+                if (currentImages.length > 0) {
+                    imagesHtml = `
+                        <div class="news-images">
+                            ${currentImages.map(image => `
+                                <div class="news-image">
+                                    <img src="${image.data}" alt="Иллюстрация к новости">
+                                    <div class="image-caption">Иллюстрация к новости</div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+                }
+                
+                newspaperPreview.innerHTML = `
+                    <div class="newspaper-header">
+                        <div class="newspaper-title">${title}</div>
+                        <div class="newspaper-date">${date}</div>
+                        <div class="newspaper-number">Выпуск №${number}</div>
+                    </div>
+                    
+                    <div class="news-title">${newsTitle}</div>
+                    
+                    <div class="news-content">
+                        <div class="news-text">${newsText.replace(/\n/g, '<br>')}</div>
+                        ${currentImages.length > 0 ? `<div>${imagesHtml}</div>` : ''}
+                    </div>
+                    
+                    <div class="watermark">
+                        Создано с помощью "Газетный цех"
+                    </div>
+                `;
+            }
+            
+            // Обработчики событий для обновления предпросмотра
+            newspaperTitleInput.addEventListener('input', updatePreview);
+            newspaperDateInput.addEventListener('input', updatePreview);
+            newspaperNumberInput.addEventListener('input', updatePreview);
+            newsTitleInput.addEventListener('input', updatePreview);
+            newsTextInput.addEventListener('input', updatePreview);
+            
+            // Обработчик кнопки публикации
+            publishBtn.addEventListener('click', function() {
+                if (!newspaperTitleInput.value || !newsTitleInput.value || !newsTextInput.value) {
+                    alert('Пожалуйста, заполните обязательные поля: название газеты, заголовок новости и текст новости');
+                    return;
+                }
+                
+                updatePreview();
+                isPublished = true;
+                downloadBtn.disabled = false;
+                alert('Газета успешно опубликована! Теперь вы можете скачать её.');
+            });
+            
+            // Функция скачивания газеты в PDF
+            async function downloadNewspaper() {
+                if (!isPublished) {
+                    alert('Сначала опубликуйте газету, прежде чем скачивать её');
+                    return;
+                }
+                
+                loadingMessage.style.display = 'block';
+                downloadBtn.disabled = true;
+                
+                try {
+                    // Создаем специальную версию для PDF
+                    const pdfContent = document.createElement('div');
+                    pdfContent.className = 'pdf-version';
+                    pdfContent.style.width = '794px';
+                    pdfContent.style.padding = '40px';
+                    pdfContent.style.background = '#f9f3e9';
+                    pdfContent.style.fontFamily = 'Times New Roman, serif';
+                    
+                    const title = newspaperTitleInput.value;
+                    const date = newspaperDateInput.value;
+                    const number = newspaperNumberInput.value;
+                    const newsTitle = newsTitleInput.value;
+                    const newsText = newsTextInput.value;
+                    
+                    let imagesHtml = '';
+                    if (currentImages.length > 0) {
+                        imagesHtml = `
+                            <div style="display: grid; gap: 15px; margin-left: 20px;">
+                                ${currentImages.map(image => `
+                                    <div style="text-align: center;">
+                                        <img src="${image.data}" alt="Иллюстрация к новости" style="max-width: 100%; max-height: 200px; object-fit: contain; border: 1px solid #ccc;">
+                                        <div style="font-style: italic; margin-top: 5px; color: #666; font-size: 14px;">Иллюстрация к новости</div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        `;
+                    }
+                    
+                    // Используем flexbox для размещения текста слева и изображений справа
+                    pdfContent.innerHTML = `
+                        <div style="text-align: center; border-bottom: 3px double #8B0000; padding-bottom: 15px; margin-bottom: 20px;">
+                            <div style="font-size: 32px; font-weight: bold; color: #000; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 5px;">${title}</div>
+                            <div style="font-size: 18px; color: #555; font-style: italic;">${date}</div>
+                            <div style="font-size: 14px; color: #777; margin-top: 5px;">Выпуск №${number}</div>
+                        </div>
+                        
+                        <div style="font-size: 24px; font-weight: bold; margin-bottom: 15px; color: #000; border-bottom: 1px solid #8B0000; padding-bottom: 5px;">${newsTitle}</div>
+                        
+                        <div style="margin-top: 20px; display: flex; gap: 20px;">
+                            <div style="flex: 2; font-size: 16px; line-height: 1.7; text-align: justify;">
+                                ${newsText.replace(/\n/g, '<br>')}
+                            </div>
+                            ${currentImages.length > 0 ? `
+                                <div style="flex: 1;">
+                                    ${imagesHtml}
+                                </div>
+                            ` : ''}
+                        </div>
+                        
+                        <div style="text-align: center; margin-top: 30px; color: #999; font-size: 14px; border-top: 1px solid #ddd; padding-top: 10px;">
+                            Создано с помощью "Газетный цех"
+                        </div>
+                    `;
+                    
+                    document.body.appendChild(pdfContent);
+                    
+                    const canvas = await html2canvas(pdfContent, {
+                        scale: 2,
+                        useCORS: true,
+                        logging: false,
+                        backgroundColor: '#f9f3e9',
+                        width: 794,
+                        windowWidth: 794
+                    });
+                    
+                    document.body.removeChild(pdfContent);
+                    
+                    const imgData = canvas.toDataURL('image/jpeg', 0.9);
+                    const pdf = new jspdf.jsPDF({
+                        orientation: 'portrait',
+                        unit: 'mm',
+                        format: 'a4'
+                    });
+                    
+                    const pdfWidth = pdf.internal.pageSize.getWidth();
+                    const pdfHeight = pdf.internal.pageSize.getHeight();
+                    
+                    // Рассчитываем высоту изображения для сохранения пропорций
+                    const imgWidth = canvas.width;
+                    const imgHeight = canvas.height;
+                    const ratio = imgHeight / imgWidth;
+                    const height = pdfWidth * ratio;
+                    
+                    // Добавляем изображение с сохранением пропорций
+                    pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, height);
+                    
+                    // Если контент не помещается на одну страницу, добавляем вторую
+                    if (height > pdfHeight) {
+                        pdf.addPage();
+                        pdf.addImage(imgData, 'JPEG', 0, -pdfHeight, pdfWidth, height);
+                    }
+                    
+                    // Генерируем имя файла
+                    const fileName = `${title.replace(/\s+/g, '_')}_${date.replace(/\s+/g, '_')}.pdf`;
+                    
+                    // Сохраняем PDF
+                    pdf.save(fileName);
+                    
+                } catch (error) {
+                    console.error('Ошибка при создании PDF:', error);
+                    alert('Произошла ошибка при создании PDF файла: ' + error.message);
+                } finally {
+                    loadingMessage.style.display = 'none';
+                    downloadBtn.disabled = false;
+                }
+            }
+            
+            // Обработчик кнопки скачивания
+            downloadBtn.addEventListener('click', downloadNewspaper);
+            
+            // Установка значений по умолчанию для демонстрации
+            newspaperTitleInput.value = 'ВЕСТНИК СОВРЕМЕННОСТИ';
+            newspaperDateInput.value = '15 октября 2023 года';
+            newspaperNumberInput.value = '147';
+            newsTitleInput.value = 'Новый технологический прорыв в IT-индустрии';
+            newsTextInput.value = 'Ученые объявили о создании революционной технологии, которая может изменить наше представление о взаимодействии человека и компьютера. По словам разработчиков, новая система использует передовые алгоритмы искусственного интеллекта для более естественного общения между человеком и машиной.\n\n"Это не просто очередное обновление программного обеспечения, это фундаментальный сдвиг в парадигме", - заявил ведущий исследователь проекта д-р Алексей Петров. "Наша технология позволяет компьютерам понимать не только буквальный смысл слов, но и контекст, эмоции и скрытые намерения пользователя".\n\nПервые тесты системы показали впечатляющие результаты, значительно превосходящие существующие аналоги. Компании-партнеры уже выразили заинтересованность во внедрении технологии в своих продуктах. Ожидается, что первые коммерческие приложения появятся на рынке в течение следующего года.';
+            
+            // Изначально кнопка скачивания неактивна
+            downloadBtn.disabled = true;
+            
+            updatePreview();
+        });
+    </script>
+</body>
+</html>
